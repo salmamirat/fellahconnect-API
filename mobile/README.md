@@ -1,34 +1,47 @@
-# FellahConnect Mobile
+# FellahConnect — Mobile (Expo Router)
 
-Offline React Native / Expo mobile demo for FellahConnect, connecting farmers with markets, products, prices and sale offers.
+Application mobile React Native / Expo Router qui connecte les agriculteurs
+marocains aux marchés : produits, marchés, prix, offres de vente et agent local.
 
-## About this mobile version
+## Navigation (Expo Router, file-based)
 
-- Added in December 2026 as a mobile front-end demo for the FellahConnect team project.
-- The original FellahConnect API in this repository was built as a team project.
-- This mobile version works fully offline: accounts and demo data are stored on the device with AsyncStorage, passwords are hashed with SHA-256 (expo-crypto), and no backend or API key is required.
-- The in-app agent answers from the local demo data (prices, products, markets, offers). It is rule-based, not an LLM.
+```
+app/
+  _layout.js        Root layout + auth guard (redirect login / tabs)
+  index.js          Entry route (loading, then redirect)
+  login.js          /login
+  register.js       /register
+  (tabs)/
+    _layout.js      Bottom tabs + header (logout)
+    produits.js     /(tabs)/produits
+    marches.js      /(tabs)/marches
+    prix.js         /(tabs)/prix
+    offres.js       /(tabs)/offres  (Ajouter une offre)
+    agent.js        /(tabs)/agent   (local rule-based agent)
+lib/
+  store.js          Context: auth, seed data, AsyncStorage, agent answers
+  ui.js             Shared styles + card list
+```
 
-## Screens
+## Offline / local
 
-- Local login / registration
-- Products
-- Markets
-- Prices
-- Sale offers, including adding a new offer (product, quantity, desired price) stored on the device
-- Local agent
+- No backend needed: data lives in AsyncStorage on the phone
+  (`fc_data`, `fc_users`, `fc_session`).
+- Produits / Marchés / Prix / Offres start from demo seed data (`lib/store.js`)
+  and appear automatically for every account.
+- Offres added in the app persist on the device.
+- The Agent is a local rule-based assistant (not an LLM): try "prix tomates".
+- Local demo accounts only: password saved in AsyncStorage on this phone
+  (no backend). In a real app, hashing is done on the server (bcrypt).
 
 ## Demo account
 
 - Email: `demo@fellahconnect.local`
 - Password: `demo1234`
 
-## Run locally
+## Run
 
 ```bash
-cd mobile
 npm install
 npx expo start
 ```
-
-Data lives only on the device. Uninstalling the app or clearing its data removes local accounts and demo data.

@@ -1,13 +1,16 @@
 {
   "expo": {
-    "android": {
-      "package": "com.fellahconnect.mobile",
-      "versionCode": 3
-    },
     "name": "FellahConnect",
+    "slug": "fellahconnect",
+    "version": "1.0.4",
     "orientation": "portrait",
     "scheme": "fellahconnect",
-    "slug": "fellahconnect",
-    "version": "1.0.2"
+    "plugins": [
+      "expo-router"
+    ],
+    "android": {
+      "package": "com.fellahconnect.mobile",
+      "versionCode": 5
+    }
   }
 }
