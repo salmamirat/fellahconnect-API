@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "android": {
+      "package": "com.fellahconnect.mobile",
+      "versionCode": 3
+    },
+    "name": "FellahConnect",
+    "orientation": "portrait",
+    "scheme": "fellahconnect",
+    "slug": "fellahconnect",
+    "version": "1.0.2"
+  }
+}
