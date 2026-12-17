@@ -1,8 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { api, isOnlineConfigured } from './api';
 
-// Demo seed data: shown automatically for every account (offline, local only).
+// Demo seed data: offline fallback / cache shown when the backend is
+// unreachable. Online, the same screens show real API data instead.
 export const SEED = {
   produits: [
     { id: 1, nom: 'Tomates', categorie: 'Légumes', unite: 'kg' },
@@ -30,8 +32,9 @@ export const SEED = {
 export const DEMO_EMAIL = 'demo@fellahconnect.local';
 export const DEMO_PASS = 'demo1234';
 
-// Local demo only: password saved as-is in AsyncStorage on this phone
-// (no backend, no extra library). Real app: hash on the server (bcrypt).
+// Offline fallback only: local password saved as-is in AsyncStorage on
+// this phone. Online, auth is real: bcrypt + JWT on the server, and the
+// JWT is kept in AsyncStorage (fc_session).
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
@@ -53,7 +56,11 @@ export function StoreProvider({ children }) {
       await AsyncStorage.setItem('fc_users', JSON.stringify(users));
 
       const s = await AsyncStorage.getItem('fc_session');
-      if (s) setUser(JSON.parse(s));
+      if (s) {
+        const session = JSON.parse(s);
+        setUser(session);
+        if (session.token) refreshData(session.token);
+      }
       setReady(true);
     })();
   }, []);
@@ -63,7 +70,34 @@ export function StoreProvider({ children }) {
     await AsyncStorage.setItem('fc_data', JSON.stringify(d));
   }
 
+  // Online: replace seed/cache with real API data (same UI shape).
+  // Offline/unreachable: keep the local seed/cache silently.
+  async function refreshData(token) {
+    if (!isOnlineConfigured() || !token) return false;
+    try {
+      const fresh = await api.fetchData(token);
+      await save(fresh);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function login(email, pass) {
+    // Online first: real backend JWT auth.
+    if (isOnlineConfigured()) {
+      try {
+        const { token, user: apiUser } = await api.login(email, pass);
+        const session = { name: apiUser.nom, email: apiUser.email, token };
+        setUser(session);
+        await AsyncStorage.setItem('fc_session', JSON.stringify(session));
+        refreshData(token);
+        return;
+      } catch (e) {
+        if (!e.offline) return Alert.alert('Login incorrect');
+        // backend unreachable -> local offline fallback below
+      }
+    }
     const users = JSON.parse((await AsyncStorage.getItem('fc_users')) || '[]');
     const u = users.find((x) => x.email === email && x.pass === pass);
     if (!u) return Alert.alert('Login incorrect');
@@ -73,6 +107,19 @@ export function StoreProvider({ children }) {
   }
 
   async function register(name, email, pass) {
+    // Online first: server creates a farmer account (role forced server-side).
+    if (isOnlineConfigured()) {
+      try {
+        await api.register(name || 'Agriculteur', email, pass);
+        return true; // no auto-login: user confirms by logging in
+      } catch (e) {
+        if (!e.offline) {
+          Alert.alert('Inscription', 'Un compte existe déjà avec cet email.', [{ text: 'OK' }]);
+          return false;
+        }
+        // backend unreachable -> local offline fallback below
+      }
+    }
     const users = JSON.parse((await AsyncStorage.getItem('fc_users')) || '[]');
     if (users.find((x) => x.email === email)) return Alert.alert('Inscription', 'Un compte existe déjà avec cet email sur cet appareil.', [{ text: 'OK' }]);
     const u = { name: name || 'Agriculteur', email, pass };
@@ -91,6 +138,21 @@ export function StoreProvider({ children }) {
     if (!produit.trim() || !quantite.trim() || isNaN(prix) || prix <= 0) {
       Alert.alert('Remplis produit, quantité et prix');
       return false;
+    }
+    // Online first: post to the API, then refresh from the server.
+    if (isOnlineConfigured() && user?.token) {
+      try {
+        await api.addOffre(user.token, produit.trim(), quantite.trim(), prix);
+        await refreshData(user.token);
+        Alert.alert('Offre ajoutée ✅');
+        return true;
+      } catch (e) {
+        if (!e.offline) {
+          Alert.alert('Offre', e.message || "Impossible d'ajouter l'offre");
+          return false;
+        }
+        // backend unreachable -> local offline fallback below
+      }
     }
     const offre = {
       id: Date.now(),
@@ -116,8 +178,21 @@ export function StoreProvider({ children }) {
     return "Je peux t'aider sur les prix, produits et marchés (mode local).";
   }
 
+  // Online: backend OpenAI function-calling agent. Offline or agent
+  // unavailable (no OPENAI_API_KEY): local rule-based answer.
+  async function agentAsk(q) {
+    if (isOnlineConfigured() && user?.token) {
+      try {
+        return await api.agent(user.token, q);
+      } catch (e) {
+        // fall through to the local answer
+      }
+    }
+    return agentAnswer(q);
+  }
+
   return (
-    <Ctx.Provider value={{ user, data, ready, login, register, logout, addOffre, agentAnswer }}>
+    <Ctx.Provider value={{ user, data, ready, login, register, logout, addOffre, agentAnswer, agentAsk }}>
       {children}
     </Ctx.Provider>
   );
