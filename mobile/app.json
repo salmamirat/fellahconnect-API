@@ -2,6 +2,7 @@
   "expo": {
     "name": "FellahConnect",
     "slug": "fellahconnect",
+    "owner": "salmamirats-team",
     "version": "1.0.4",
     "orientation": "portrait",
     "scheme": "fellahconnect",
@@ -11,6 +12,11 @@
     "android": {
       "package": "com.fellahconnect.mobile",
       "versionCode": 5
+    },
+    "extra": {
+      "eas": {
+        "projectId": "cef79a0d-ca86-4c00-a26d-500b783e177f"
+      }
     }
   }
 }
