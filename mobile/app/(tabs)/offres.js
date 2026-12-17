@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { useStore } from '../../lib/store';
 import { CardList, s } from '../../lib/ui';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function Offres() {
   const { data, addOffre } = useStore();
@@ -18,11 +19,12 @@ export default function Offres() {
 
   const header = (
     <View style={{ marginBottom: 14 }}>
-      <TouchableOpacity style={s.btn} onPress={() => setShowForm(!showForm)}>
-        <Text style={s.bt}>{showForm ? 'Fermer' : '➕ Ajouter une offre'}</Text>
+      <TouchableOpacity style={[s.btn, { flexDirection: 'row', gap: 8 }]} onPress={() => setShowForm(!showForm)}>
+        <MaterialCommunityIcons name={showForm ? 'close' : 'plus'} size={20} color="#FAF7F0" />
+        <Text style={s.bt}>{showForm ? 'Fermer' : 'Ajouter une offre'}</Text>
       </TouchableOpacity>
       {showForm && (
-        <View style={{ gap: 10, marginTop: 12, backgroundColor: '#ffffff', borderRadius: 12, padding: 14, elevation: 2 }}>
+        <View style={{ gap: 10, marginTop: 12, backgroundColor: '#FFFDF8', borderRadius: 20, padding: 18, borderWidth: 1, borderColor: '#E9E3D4', elevation: 2 }}>
           <Text style={{ color: '#111111', fontWeight: 'bold', fontSize: 16 }}>Nouvelle offre</Text>
           <TextInput style={s.in} placeholder="Produit (ex: Tomates)" placeholderTextColor="#666666"
             value={produit} onChangeText={setProduit} />
@@ -38,5 +40,5 @@ export default function Offres() {
     </View>
   );
 
-  return <View style={s.screen}><CardList data={data.offres} header={header} /></View>;
+  return <View style={s.screen}><CardList data={data.offres} header={header} icon="handshake-outline" /></View>;
 }
