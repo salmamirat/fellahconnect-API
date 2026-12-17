@@ -2,13 +2,15 @@ const offreVenteService = require("../services/offreVente.service");
 
 exports.createOffreVente = async (req, res) => {
   try {
-    const offre = await offreVenteService.create(req.body);
+    const offre = req.body.produit
+      ? await offreVenteService.createSimple(req.user, req.body)
+      : await offreVenteService.create(req.body);
     res.status(201).json(offre);
   } catch (error) {
     if (error.name === "SequelizeValidationError" || error.name === "SequelizeForeignKeyConstraintError") {
       return res.status(400).json({ message: error.message });
     }
-    res.status(500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: error.message });
   }
 };
 

@@ -13,7 +13,7 @@ exports.chat = async (req, res) => {
 
     } catch (err) {
 
-        res.status(500).json({
+        res.status(err.statusCode || 500).json({
             success:false,
             message:err.message
         });
