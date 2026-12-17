@@ -4,16 +4,19 @@ import { useStore } from '../../lib/store';
 import { s } from '../../lib/ui';
 
 export default function Agent() {
-  const { agentAnswer } = useStore();
+  const { agentAsk } = useStore();
   const [q, setQ] = useState('');
   const [chat, setChat] = useState([
     { r: 'agent', t: 'Bonjour ! Pose-moi une question sur les prix ou les marchés.' },
   ]);
 
-  function send() {
+  async function send() {
     if (!q.trim()) return;
-    setChat([...chat, { r: 'me', t: q }, { r: 'agent', t: agentAnswer(q) }]);
+    const question = q;
+    setChat([...chat, { r: 'me', t: question }]);
     setQ('');
+    const answer = await agentAsk(question);
+    setChat((prev) => [...prev, { r: 'agent', t: answer }]);
   }
 
   return (
