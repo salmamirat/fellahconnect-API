@@ -7,7 +7,7 @@ const jwtConfig = require("../config/jwt");
  * Register a new user
  */
 exports.register = async (data) => {
-  const { nom, email, password, roleId } = data;
+  const { nom, email, password } = data; // roleId from client is ignored on purpose
 
   // Check if email already exists
   const existUser = await User.findOne({ where: { email } });
@@ -20,18 +20,27 @@ exports.register = async (data) => {
   // Hash password
   const hashedPassword = await bcrypt.hash(password, 10);
 
+  // Public registration is ALWAYS a farmer, never admin.
+  const farmerRole = await Role.findOne({ where: { nom: "farmer" } });
+  if (!farmerRole) {
+    const error = new Error("Rôle farmer introuvable : lancez les seeders");
+    error.statusCode = 500;
+    throw error;
+  }
+
   // Create user
   const user = await User.create({
     nom,
     email,
     password: hashedPassword,
-    roleId,
+    roleId: farmerRole.id,
   });
 
   return {
     id: user.id,
     nom: user.nom,
     email: user.email,
+    role: "farmer",
   };
 };
 

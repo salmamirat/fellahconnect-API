@@ -2,15 +2,21 @@ const OpenAI = require("openai");
 const systemPrompt = require("../Prompt/prompt");
 const { toolDefinitions, executeTool } = require("../tools/agent.tools");
 
-const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+function getClient() {
+  if (!process.env.OPENAI_API_KEY) {
+    const error = new Error("Agent IA indisponible : OPENAI_API_KEY non configurée");
+    error.statusCode = 503;
+    throw error;
+  }
+  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+}
 
 /**
  * Chat with the AI agent using OpenAI function-calling (Responses API)
  * Implements a loop that handles tool calls until the model returns a final text response.
  */
 exports.chat = async (message) => {
+  const client = getClient();
   // Initial request with tools
   let response = await client.responses.create({
     model: "gpt-4.1-mini",
