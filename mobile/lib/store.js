@@ -74,13 +74,11 @@ export function StoreProvider({ children }) {
 
   async function register(name, email, pass) {
     const users = JSON.parse((await AsyncStorage.getItem('fc_users')) || '[]');
-    if (users.find((x) => x.email === email)) return Alert.alert('Email déjà utilisé');
+    if (users.find((x) => x.email === email)) return Alert.alert('Inscription', 'Un compte existe déjà avec cet email sur cet appareil.', [{ text: 'OK' }]);
     const u = { name: name || 'Agriculteur', email, pass };
     users.push(u);
     await AsyncStorage.setItem('fc_users', JSON.stringify(users));
-    const session = { name: u.name, email: u.email };
-    setUser(session);
-    await AsyncStorage.setItem('fc_session', JSON.stringify(session));
+    return true; // no auto-login: user confirms by logging in
   }
 
   async function logout() {
