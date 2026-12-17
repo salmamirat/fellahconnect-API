@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert, ScrollView } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { useStore, DEMO_EMAIL, DEMO_PASS } from '../lib/store';
-import { s } from '../lib/ui';
+import { s, Logo } from '../lib/ui';
 
 export default function Login() {
   const { login } = useStore();
-  const [email, setEmail] = useState(DEMO_EMAIL);
-  const [pass, setPass] = useState(DEMO_PASS);
+  const params = useLocalSearchParams();
+  const [email, setEmail] = useState(params.email || DEMO_EMAIL);
+  const [pass, setPass] = useState(params.email ? '' : DEMO_PASS);
   const [showPass, setShowPass] = useState(false);
 
   function onLogin() {
@@ -17,7 +18,7 @@ export default function Login() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.authC}>
-      <Text style={s.logo}>🌾 FellahConnect</Text>
+      <Logo />
       <Text style={s.authTitle}>Connexion</Text>
       <Text style={s.authSub}>Connectez-vous pour suivre les produits, marchés et prix.</Text>
 
@@ -43,7 +44,6 @@ export default function Login() {
           <Text style={s.link}>Pas encore de compte ? <Text style={s.linkBold}>S'inscrire</Text></Text>
         </TouchableOpacity>
       </Link>
-      <Text style={s.sub}>Demo : demo@fellahconnect.local / demo1234</Text>
     </ScrollView>
   );
 }

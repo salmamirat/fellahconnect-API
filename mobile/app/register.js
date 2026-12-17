@@ -1,27 +1,29 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert, ScrollView } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useStore } from '../lib/store';
-import { s } from '../lib/ui';
+import { s, Logo } from '../lib/ui';
 
 export default function Register() {
   const { register } = useStore();
+  const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [showPass, setShowPass] = useState(false);
 
-  function onRegister() {
+  async function onRegister() {
     if (!name.trim() || !email.trim() || !pass)
       return Alert.alert('Remplis les champs obligatoires *');
     if (!email.includes('@')) return Alert.alert('Email invalide');
     if (pass.length < 6) return Alert.alert('Mot de passe : 6 caractères minimum');
-    register(name.trim(), email.trim(), pass);
+    const ok = await register(name.trim(), email.trim(), pass);
+    if (ok) { Alert.alert('Compte créé', 'Votre compte a été créé. Vous pouvez maintenant vous connecter.', [{ text: 'Se connecter', onPress: () => router.replace({ pathname: '/login', params: { email: email.trim() } }) }]); }
   }
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.authC}>
-      <Text style={s.logo}>🌾 FellahConnect</Text>
+      <Logo />
       <Text style={s.authTitle}>Créer un compte</Text>
       <Text style={s.authSub}>Rejoignez les agriculteurs et les marchés, simplement.</Text>
 
