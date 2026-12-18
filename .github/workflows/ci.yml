@@ -1,0 +1,27 @@
+name: CI - clone and run test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PostgreSQL + API with Docker Compose
+        run: docker compose up --build -d
+      - name: Wait for API health
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:3000/health; then echo "API up"; exit 0; fi
+            sleep 3
+          done
+          echo "API did not start"; exit 1
+      - name: Register forces farmer and login returns JWT
+        run: |
+          curl -sf -X POST http://localhost:3000/auth/register -H 'Content-Type: application/json' -d '{"nom":"CI Test","email":"ci@test.local","password":"ci123456","roleId":1}'
+          resp=$(curl -sf -X POST http://localhost:3000/auth/login -H 'Content-Type: application/json' -d '{"email":"ci@test.local","password":"ci123456"}')
+          echo "$resp" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('token') or d.get('data',{}).get('token'), 'no token'; print('JWT OK')"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
